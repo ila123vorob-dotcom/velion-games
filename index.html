@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VELION GAMES — Игры и программы</title>
+
+  <!-- Fonts: Space Grotesk, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#050507',
+            graphite: '#0d0e13',
+            cyanAccent: '#38BDF8',
+            indigoAccent: '#6366F1',
+            ice: '#E2E8F0'
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html, body {
+      background-color: #050507;
+      color: #E2E8F0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #050507;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.55);
+    }
+
+    /* ==================== ARCHITECTURAL WIREFRAME PRELOADER ==================== */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background-color: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      clip-path: inset(0% 0% 0% 0%);
+      transition: clip-path 0.85s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.4s ease;
+      will-change: clip-path;
+    }
+
+    #preloader.preloader-done {
+      clip-path: inset(0% 0% 100% 0%);
+      pointer-events: none;
+    }
+
+    /* Horizontal drafting hairlines spanning across the entire wordmark area */
+    .draft-hline {
+      position: absolute;
+      left: -10vw;
+      right: -10vw;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+    .draft-hline-top { top: 0; }
+    .draft-hline-mid { top: 50%; background: rgba(255, 255, 255, 0.09); }
+    .draft-hline-bot { bottom: 0; }
+
+    /* Vertical slot divider */
+    .draft-vline {
+      position: absolute;
+      top: -18px;
+      bottom: -18px;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+    }
+    .draft-vline-left { left: 0; }
+    .draft-vline-right { right: 0; }
+
+    /* Letter slot */
+    .letter-slot {
+      position: relative;
+      width: clamp(46px, 12vw, 130px);
+      height: clamp(64px, 15vw, 156px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Center crosshair '+' */
+    .slot-crosshair {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.35;
+      transition: opacity 0.35s ease;
+    }
+    .letter-slot.revealed .slot-crosshair {
+      opacity: 0;
+    }
+
+    /* Wireframe construction circle SVG */
+    .circle-svg {
+      position: absolute;
+      width: 84%;
+      height: 84%;
+      transform: rotate(-90deg);
+      pointer-events: none;
+      overflow: visible;
+    }
+    .circle-ring {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.85);
+      stroke-width: 1;
+      stroke-dasharray: 282.74; /* 2 * PI * 45 */
+      stroke-dashoffset: 282.74;
+      transition: opacity 0.4s ease;
+    }
+    .orbit-dot {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .orbit-dot::after {
+      content: '';
+      position: absolute;
+      top: 8%;
+      left: 50%;
+      width: 5px;
+      height: 5px;
+      margin-left: -2.5px;
+      margin-top: -2.5px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.9), 0 0 18px rgba(56, 189, 248, 0.7);
+    }
+
+    /* Bold geometric letter */
+    .slot-letter {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: clamp(2.1rem, 6.2vw, 5.4rem);
+      line-height: 1;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      opacity: 0;
+      transform: scale(0.84);
+      transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+    }
+    .letter-slot.revealed .slot-letter {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Fixed 3D Canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.028;
+      background-image: radial-gradient(rgba(255,255,255,0.6) 0.5px, transparent 0.5px);
+      background-size: 3px 3px;
+    }
+
+    .glass-panel {
+      background: rgba(13, 14, 19, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #scroll-progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #38BDF8, #6366F1, #FFFFFF);
+      z-index: 60;
+      width: 0%;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #preloader {
+        transition: opacity 0.3s ease !important;
+        clip-path: none !important;
+      }
+      #preloader.preloader-done {
+        opacity: 0 !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+      html {
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-ice antialiased selection:bg-cyanAccent/30 selection:text-white">
+
+  <!-- ==================== 1. ARCHITECTURAL WIREFRAME PRELOADER ==================== -->
+  <div id="preloader" aria-label="Загрузка VELION GAMES">
+    <div class="relative w-full max-w-4xl flex flex-col items-center">
+      <!-- Drafting grid + 6 letter slots: V E L I O N -->
+      <div id="wordmark-grid" class="relative flex items-center justify-center">
+        <!-- Horizontal drafting guides -->
+        <div class="draft-hline draft-hline-top"></div>
+        <div class="draft-hline draft-hline-mid"></div>
+        <div class="draft-hline draft-hline-bot"></div>
+
+        <!-- Slots generated/styled statically for instant paint -->
+        <div class="letter-slot" data-index="0">
+          <div class="draft-vline draft-vline-left"></div>
+          <div class="draft-vline draft-vline-right"></div>
+          <div class="slot-crosshair"><svg width="11" height="11" viewBox="0 0 11 11" stroke="white" stroke-width="1"><line x1="5.5" y1="0" x2="5.5" y2="11"/><line x1="0" y1="5.5" x2="11" y2="5.5"/></svg></div>
+          <svg class="circle-svg" viewBox="0 0 100 100"><circle class="circle-ring" cx="50" cy="50" r="45" /></svg>
+          <div class="orbit-dot"></div>
+          <span class="slot-letter">V</span>
+        </div>
+
+        <div class="letter-slot" data-index="1">
+          <div class="draft-vline draft-vline-right"></div>
+          <div class="slot-crosshair"><svg width="11" height="11" viewBox="0 0 11 11" stroke="white" stroke-width="1"><line x1="5.5" y1="0" x2="5.5" y2="11"/><line x1="0" y1="5.5" x2="11" y2="5.5"/></svg></div>
+          <svg class="circle-svg" viewBox="0 0 100 100"><circle class="circle-ring" cx="50" cy="50" r="45" /></svg>
+          <div class="orbit-dot"></div>
+          <span class="slot-letter">E</span>
+        </div>
+
+        <div class="letter-slot" data-index="2">
+          <div class="draft-vline draft-vline-right"></div>
+          <div class="slot-crosshair"><svg width="11" height="11" viewBox="0 0 11 11" stroke="white" stroke-width="1"><line x1="5.5" y1="0" x2="5.5" y2="11"/><line x1="0" y1="5.5" x2="11" y2="5.5"/></svg></div>
+          <svg class="circle-svg" viewBox="0 0 100 100"><circle class="circle-ring" cx="50" cy="50" r="45" /></svg>
+          <div class="orbit-dot"></div>
+          <span class="slot-letter">L</span>
+        </div>
+
+        <div class="letter-slot" data-index="3">
+          <div class="draft-vline draft-vline-right"></div>
+          <div class="slot-crosshair"><svg width="11" height="11" viewBox="0 0 11 11" stroke="white" stroke-width="1"><line x1="5.5" y1="0" x2="5.5" y2="11"/><line x1="0" y1="5.5" x2="11" y2="5.5"/></svg></div>
+          <svg class="circle-svg" viewBox="0 0 100 100"><circle class="circle-ring" cx="50" cy="50" r="45" /></svg>
+          <div class="orbit-dot"></div>
+          <span class="slot-letter">I</span>
+        </div>
+
+        <div class="letter-slot" data-index="4">
+          <div class="draft-vline draft-vline-right"></div>
+          <div class="slot-crosshair"><svg width="11" height="11" viewBox="0 0 11 11" stroke="white" stroke-width="1"><line x1="5.5" y1="0" x2="5.5" y2="11"/><line x1="0" y1="5.5" x2="11" y2="5.5"/></svg></div>
+          <svg class="circle-svg" viewBox="0 0 100 100"><circle class="circle-ring" cx="50" cy="50" r="45" /></svg>
+          <div class="orbit-dot"></div>
+          <span class="slot-letter">O</span>
+        </div>
+
+        <div class="letter-slot" data-index="5">
+          <div class="draft-vline draft-vline-right"></div>
+          <div class="slot-crosshair"><svg width="11" height="11" viewBox="0 0 11 11" stroke="white" stroke-width="1"><line x1="5.5" y1="0" x2="5.5" y2="11"/><line x1="0" y1="5.5" x2="11" y2="5.5"/></svg></div>
+          <svg class="circle-svg" viewBox="0 0 100 100"><circle class="circle-ring" cx="50" cy="50" r="45" /></svg>
+          <div class="orbit-dot"></div>
+          <span class="slot-letter">N</span>
+        </div>
+      </div>
+
+      <!-- Synchronized bottom-right monospace counter -->
+      <div class="w-full max-w-[780px] flex justify-end mt-6 pr-1">
+        <span id="preloader-counter" class="font-mono text-xs sm:text-sm tracking-[0.18em] text-white/75 tabular-nums">00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scroll Progress Line -->
+  <div id="scroll-progress-bar"></div>
+
+  <!-- Three.js 3D Kinetic Core Canvas -->
+  <canvas id="bg-canvas"></canvas>
+  <div class="noise-overlay"></div>
+
+
+  <!-- ==================== 2. HEADER ==================== -->
+  <header class="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.08] bg-obsidian/70 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 grid grid-cols-3 items-center gap-2">
+      <!-- Left: Status & Clock -->
+      <div class="flex items-center gap-4 text-[10px] sm:text-[11px] font-mono tracking-[0.12em] uppercase text-ice/60 overflow-hidden">
+        <span class="flex items-center gap-2 shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyanAccent animate-pulse"></span>
+          <span class="hidden sm:inline">РАБОТАЕМ ПО ВСЕМУ МИРУ</span>
+          <span class="sm:hidden">ONLINE</span>
+        </span>
+        <span class="hidden lg:inline text-white/15">|</span>
+        <span id="live-clock" class="hidden lg:inline text-ice/85">--:--:-- GMT+3</span>
+      </div>
+
+      <!-- Center: Wordmark -->
+      <a href="#top" id="logo-link" class="justify-self-center font-display font-bold tracking-[0.16em] text-sm sm:text-base text-white hover:text-cyanAccent transition whitespace-nowrap">
+        VELION GAMES
+      </a>
+
+      <!-- Right: Navigation & Admin -->
+      <div class="justify-self-end flex items-center gap-4 sm:gap-6">
+        <nav class="hidden md:flex items-center gap-5 text-[11px] font-mono tracking-[0.12em] uppercase text-ice/65">
+          <a href="#catalog" class="public-nav-link hover:text-white transition">КАТАЛОГ</a>
+          <a href="#studio" class="public-nav-link hover:text-white transition">О СТУДИИ</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 3. PUBLIC VIEW ==================== -->
+  <main id="public-view" class="relative z-10 block">
+
+    <!-- HERO SECTION -->
+    <section id="top" class="min-h-screen flex flex-col justify-between pt-24 pb-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div class="flex items-center justify-between text-[11px] font-mono tracking-[0.16em] uppercase text-ice/50">
+        <span>GAMES & SOFTWARE • 2026</span>
+        <span class="hidden sm:inline">PC (.EXE) / ANDROID (.APK) / iOS (.IPA)</span>
+      </div>
+
+      <div class="my-auto py-12 max-w-4xl">
+        <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-white/10 bg-graphite/70 backdrop-blur-md text-[11px] font-mono tracking-[0.12em] uppercase text-ice/80 mb-8">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigoAccent"></span>
+          Kinetic Engine Studio
+        </div>
+
+        <h1 class="font-display font-bold uppercase tracking-[-0.04em] leading-[0.88] text-[clamp(3.1rem,10.5vw,8.6rem)] text-white drop-shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
+          VELION<br />
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-cyanAccent/90 to-indigoAccent/90">GAMES</span>
+        </h1>
+
+        <p class="mt-8 text-base sm:text-lg md:text-xl text-ice/75 max-w-xl leading-relaxed font-light">
+          Разрабатываем нативные игры и программное обеспечение для ПК, Android и iPhone. Чистая архитектура, высокая скорость и внимание к деталям.
+        </p>
+
+        <div class="mt-10 flex flex-wrap items-center gap-4">
+          <a href="#catalog" class="px-6 py-3.5 rounded-2xl bg-white text-obsidian font-display font-semibold text-sm tracking-[0.06em] uppercase hover:bg-ice transition shadow-[0_0_30px_rgba(56,189,248,0.18)]">
+            Открыть каталог
+          </a>
+          <a href="#studio" class="px-6 py-3.5 rounded-2xl border border-white/15 bg-graphite/60 backdrop-blur-md text-white font-display font-medium text-sm tracking-[0.06em] uppercase hover:border-cyanAccent/50 hover:bg-graphite transition">
+            О студии
+          </a>
+        </div>
+      </div>
+
+      <div class="flex items-end justify-between text-[11px] font-mono tracking-[0.14em] uppercase text-ice/50">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-px bg-white/25"></span>
+          <span>Прокрутите вниз</span>
+        </div>
+        <span id="motion-indicator" class="hidden sm:inline text-ice/45">3D CORE • ONLINE</span>
+      </div>
+    </section>
+
+    <!-- CATALOG SECTION (EMPTY BY DEFAULT) -->
+    <section id="catalog" class="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div class="reveal">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div>
+            <span class="text-[11px] font-mono tracking-[0.18em] uppercase text-cyanAccent font-medium">01 / Каталог</span>
+            <h2 class="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-white mt-3">
+              Игры и программы
+            </h2>
+          </div>
+
+          <!-- Filter Tabs -->
+          <div id="platform-filters" class="flex flex-wrap gap-2">
+            <button type="button" data-filter="all" class="filter-btn px-3.5 py-2 rounded-xl text-[11px] font-mono tracking-[0.1em] uppercase transition bg-white text-obsidian">
+              ВСЕ
+            </button>
+            <button type="button" data-filter="type:game" class="filter-btn px-3.5 py-2 rounded-xl text-[11px] font-mono tracking-[0.1em] uppercase transition border border-white/10 bg-graphite/70 text-ice/75 hover:text-white hover:border-white/25">
+              ИГРЫ
+            </button>
+            <button type="button" data-filter="type:app" class="filter-btn px-3.5 py-2 rounded-xl text-[11px] font-mono tracking-[0.1em] uppercase transition border border-white/10 bg-graphite/70 text-ice/75 hover:text-white hover:border-white/25">
+              ПРОГРАММЫ
+            </button>
+            <button type="button" data-filter="platform:pc" class="filter-btn px-3.5 py-2 rounded-xl text-[11px] font-mono tracking-[0.1em] uppercase transition border border-white/10 bg-graphite/70 text-ice/75 hover:text-white hover:border-white/25">
+              ПК (.exe)
+            </button>
+            <button type="button" data-filter="platform:android" class="filter-btn px-3.5 py-2 rounded-xl text-[11px] font-mono tracking-[0.1em] uppercase transition border border-white/10 bg-graphite/70 text-ice/75 hover:text-white hover:border-white/25">
+              ANDROID (.apk)
+            </button>
+            <button type="button" data-filter="platform:ios" class="filter-btn px-3.5 py-2 rounded-xl text-[11px] font-mono tracking-[0.1em] uppercase transition border border-white/10 bg-graphite/70 text-ice/75 hover:text-white hover:border-white/25">
+              iOS (.ipa)
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards Container -->
+        <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
+
+        <!-- Clean Empty State -->
+        <div id="catalog-empty" class="glass-panel rounded-3xl p-12 sm:p-20 text-center flex flex-col items-center justify-center border border-dashed border-white/15">
+          <div class="w-16 h-16 rounded-2xl border border-white/10 bg-obsidian/90 flex items-center justify-center mb-6">
+            <svg class="w-7 h-7 text-ice/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <h3 class="font-display text-xl sm:text-2xl font-semibold text-white mb-2">
+            Релизы скоро появятся
+          </h3>
+          <p id="catalog-empty-text" class="text-sm sm:text-base text-ice/60 max-w-md leading-relaxed">
+            Игры и программы появятся здесь после публикации.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDIO / INFO SECTION -->
+    <section id="studio" class="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div class="reveal glass-panel rounded-3xl p-8 sm:p-12 lg:p-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          <div class="lg:col-span-5">
+            <span class="text-[11px] font-mono tracking-[0.18em] uppercase text-cyanAccent font-medium">02 / О студии</span>
+            <h2 class="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-white mt-4 leading-tight">
+              Технологии, игры и прикладной софт.
+            </h2>
+          </div>
+          <div class="lg:col-span-7 space-y-6 text-ice/75 text-base sm:text-lg leading-relaxed">
+            <p>
+              <strong class="text-white font-medium">VELION GAMES</strong> объединяет разработку интерактивных игр и практичных программ. Мы делаем ставку на скорость отклика, строгий дизайн и прямую дистрибуцию без лишнего мусора.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+              <div class="rounded-2xl border border-white/[0.08] bg-obsidian/70 p-5">
+                <div class="font-display text-sm font-semibold text-white mb-1">Игры</div>
+                <p class="text-xs text-ice/60 leading-relaxed">Оригинальные игровые проекты с плавным фреймрейтом и продуманной физикой.</p>
+              </div>
+              <div class="rounded-2xl border border-white/[0.08] bg-obsidian/70 p-5">
+                <div class="font-display text-sm font-semibold text-white mb-1">Программы</div>
+                <p class="text-xs text-ice/60 leading-relaxed">Лёгкие утилиты и инструменты для повседневных задач и работы.</p>
+              </div>
+              <div class="rounded-2xl border border-white/[0.08] bg-obsidian/70 p-5">
+                <div class="font-display text-sm font-semibold text-white mb-1">Кроссплатформа</div>
+                <p class="text-xs text-ice/60 leading-relaxed">Прямые нативные сборки: Windows (.exe), Android (.apk) и iPhone (.ipa).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-12 pt-10 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-8">
+          <div>
+            <div id="stat-releases" class="font-display text-4xl sm:text-5xl font-bold text-white">0</div>
+            <div class="text-xs font-mono tracking-[0.14em] uppercase text-ice/50 mt-2">Опубликованных сборок</div>
+          </div>
+          <div>
+            <div class="font-display text-4xl sm:text-5xl font-bold text-white">3</div>
+            <div class="text-xs font-mono tracking-[0.14em] uppercase text-ice/50 mt-2">Платформы (.exe / .apk / .ipa)</div>
+          </div>
+          <div>
+            <div class="font-display text-4xl sm:text-5xl font-bold text-cyanAccent">100%</div>
+            <div class="text-xs font-mono tracking-[0.14em] uppercase text-ice/50 mt-2">Прямая дистрибуция</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-white/[0.08] bg-obsidian/85 backdrop-blur-xl py-12 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div>
+          <div class="font-display font-bold tracking-[0.16em] text-white text-sm">VELION GAMES</div>
+          <p class="text-xs text-ice/45 mt-1">© 2026 VELION GAMES. PC (.exe) • Android (.apk) • iPhone (.ipa)</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-6 text-xs font-mono tracking-[0.12em] uppercase text-ice/60">
+          <a href="#catalog" class="hover:text-white transition">Каталог</a>
+          <a href="#studio" class="hover:text-white transition">О студии</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+
+  <!-- ==================== SCRIPTS ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      let currentFilter = 'all';
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isMobile = window.innerWidth < 768;
+
+      /* ----------------------------------------------------------------------
+       * 3. SEQUENTIAL WIREFRAME LETTER PRELOADER (V -> E -> L -> I -> O -> N)
+       * ---------------------------------------------------------------------- */
+      function runArchitecturalPreloader() {
+        const preloader = document.getElementById('preloader');
+        const counterEl = document.getElementById('preloader-counter');
+        const slots = Array.from(document.querySelectorAll('.letter-slot'));
+        if (!preloader || !counterEl || !slots.length) return;
+
+        if (prefersReducedMotion) {
+          slots.forEach((s) => s.classList.add('revealed'));
+          counterEl.textContent = '100';
+          setTimeout(() => {
+            preloader.classList.add('preloader-done');
+            setTimeout(() => (preloader.style.display = 'none'), 350);
+          }, 250);
+          return;
+        }
+
+        const circumference = 282.74; // 2 * PI * 45
+        const totalDuration = 2200; // ms for all 6 letters
+        const perLetter = totalDuration / slots.length;
+        const startTime = performance.now();
+
+        function tick(now) {
+          const elapsed = now - startTime;
+          const overallProgress = Math.min(elapsed / totalDuration, 1);
+          const countVal = Math.min(100, Math.floor(overallProgress * 100));
+          counterEl.textContent = countVal < 10 ? '0' + countVal : String(countVal);
+
+          slots.forEach((slot, idx) => {
+            const slotStart = idx * perLetter;
+            const slotElapsed = elapsed - slotStart;
+            const circle = slot.querySelector('.circle-ring');
+            const dot = slot.querySelector('.orbit-dot');
+
+            if (slotElapsed < 0) {
+              circle.style.strokeDashoffset = circumference;
+              dot.style.opacity = '0';
+              return;
+            }
+
+            // Draw circle from 0..1 within this letter's slot window
+            const drawT = Math.min(slotElapsed / (perLetter * 0.85), 1);
+            const eased = 1 - Math.pow(1 - drawT, 2);
+            circle.style.strokeDashoffset = String(circumference * (1 - eased));
+            dot.style.transform = 'rotate(' + (eased * 360).toFixed(1) + 'deg)';
+
+            if (drawT < 1) {
+              dot.style.opacity = '1';
+              circle.style.opacity = '0.9';
+            } else {
+              // Reveal letter & fade out wireframe circle
+              slot.classList.add('revealed');
+              dot.style.opacity = '0';
+              circle.style.opacity = '0';
+            }
+          });
+
+          if (overallProgress < 1) {
+            requestAnimationFrame(tick);
+          } else {
+            counterEl.textContent = '100';
+            // Hold briefly (~400ms) then wipe up
+            setTimeout(() => {
+              preloader.classList.add('preloader-done');
+              setTimeout(() => {
+                preloader.style.display = 'none';
+              }, 900);
+            }, 400);
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function platformLabel(p) {
+        if (p === 'pc') return 'ПК (.exe)';
+        if (p === 'android') return 'Android (.apk)';
+        if (p === 'ios') return 'iPhone (.ipa)';
+        return p;
+      }
+
+      function typeLabel(t) {
+        return t === 'app' ? 'Программа' : 'Игра';
+      }
+
+      function platformBadgeColor(p) {
+        if (p === 'pc') return 'text-cyanAccent border-cyanAccent/30 bg-cyanAccent/10';
+        if (p === 'android') return 'text-indigoAccent border-indigoAccent/30 bg-indigoAccent/10';
+        return 'text-ice border-white/20 bg-white/10';
+      }
+
+      /* ----------------------------------------------------------------------
+       * 6. RENDER PUBLIC CATALOG
+       * ---------------------------------------------------------------------- */
+      function renderPublicCatalog() {
+        const published = [{
+          title: 'VORTEX-DRIVE',
+          type: 'game',
+          platform: 'pc',
+          version: '',
+          description: 'Страница проекта на GitHub.',
+          projectUrl: 'https://github.com/ila123vorob-dotcom/VORTEX-DRIVE'
+        }];
+
+        const statEl = document.getElementById('stat-releases');
+        if (statEl) statEl.textContent = String(published.length);
+
+        const filtered = published.filter((item) => {
+          if (currentFilter === 'all') return true;
+          if (currentFilter.startsWith('type:')) return item.type === currentFilter.slice(5);
+          if (currentFilter.startsWith('platform:')) return item.platform === currentFilter.slice(9);
+          return true;
+        });
+
+        const grid = document.getElementById('catalog-grid');
+        const emptyState = document.getElementById('catalog-empty');
+        const emptyText = document.getElementById('catalog-empty-text');
+
+        grid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          emptyState.classList.remove('hidden');
+          grid.classList.add('hidden');
+          emptyText.textContent =
+            currentFilter === 'all'
+              ? 'Игры и программы появятся здесь после публикации.'
+              : 'По выбранному фильтру пока нет опубликованных сборок.';
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        grid.classList.remove('hidden');
+
+        filtered.forEach((item) => {
+          const card = document.createElement('article');
+          card.className = 'glass-panel rounded-3xl overflow-hidden flex flex-col hover:border-cyanAccent/40 transition group';
+          const coverHtml = item.cover
+            ? '<img src="' + escapeHtml(item.cover) + '" alt="' + escapeHtml(item.title) + '" class="w-full h-48 object-cover group-hover:scale-105 transition duration-500" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';" />' +
+              '<div style="display:none;" class="w-full h-48 bg-obsidian/90 items-center justify-center text-ice/30 font-display text-sm tracking-widest uppercase">VELION BUILD</div>'
+            : '<div class="w-full h-48 bg-obsidian/90 flex items-center justify-center text-ice/30 font-display text-sm tracking-widest uppercase">VELION BUILD</div>';
+
+          card.innerHTML =
+            '<div class="overflow-hidden border-b border-white/[0.06]">' + coverHtml + '</div>' +
+            '<div class="p-6 flex flex-col flex-1">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full border border-white/15 bg-white/5 text-ice/80">' + escapeHtml(typeLabel(item.type)) + '</span>' +
+                  '<span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full border ' + platformBadgeColor(item.platform) + '">' + escapeHtml(platformLabel(item.platform)) + '</span>' +
+                '</div>' +
+                '<span class="text-xs font-mono text-ice/50">' + escapeHtml(item.version) + '</span>' +
+              '</div>' +
+              '<h3 class="font-display text-xl font-bold text-white mb-2">' + escapeHtml(item.title) + '</h3>' +
+              '<p class="text-sm text-ice/65 leading-relaxed mb-6 flex-1">' + escapeHtml(item.description) + '</p>' +
+              '<a href="' + escapeHtml(item.projectUrl) + '" target="_blank" rel="noopener noreferrer" class="w-full text-center py-3 rounded-xl bg-white text-obsidian font-display font-semibold text-xs tracking-[0.1em] uppercase hover:bg-ice transition">Открыть проект</a>' +
+            '</div>';
+          grid.appendChild(card);
+        });
+      }
+
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.getAttribute('data-filter');
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            b.className = 'filter-btn px-3.5 py-2 rounded-xl text-[11px] font-mono tracking-[0.1em] uppercase transition border border-white/10 bg-graphite/70 text-ice/75 hover:text-white hover:border-white/25';
+          });
+          btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-[11px] font-mono tracking-[0.1em] uppercase transition bg-white text-obsidian';
+          renderPublicCatalog();
+        });
+      });
+
+      /* ----------------------------------------------------------------------
+       * 7. LIVE CLOCK GMT+3
+       * ---------------------------------------------------------------------- */
+      function updateClock() {
+        const el = document.getElementById('live-clock');
+        if (!el) return;
+        const now = new Date();
+        const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+        const msk = new Date(utc + 3 * 3600000);
+        const h = String(msk.getHours()).padStart(2, '0');
+        const m = String(msk.getMinutes()).padStart(2, '0');
+        const s = String(msk.getSeconds()).padStart(2, '0');
+        el.textContent = h + ':' + m + ':' + s + ' GMT+3';
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      /* ----------------------------------------------------------------------
+       * 9. SCROLL REVEAL
+       * ---------------------------------------------------------------------- */
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) entry.target.classList.add('visible');
+          });
+        },
+        { threshold: 0.12 }
+      );
+      document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+      /* ----------------------------------------------------------------------
+       * 10. ORIGINAL 3D SCULPTURE: KINETIC GYROSCOPIC ENERGY CORE
+       * ---------------------------------------------------------------------- */
+      let scene, camera, renderer, rootGroup, coreStar, starWire, gyro1, gyro2, gyro3, satellites = [], particles;
+      let scrollProgress = 0, targetScrollProgress = 0;
+      const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+      function initThreeScene() {
+        const canvas = document.getElementById('bg-canvas');
+        if (!canvas || typeof THREE === 'undefined') return;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050507);
+        scene.fog = new THREE.FogExp2(0x050507, 0.048);
+
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 0.7, isMobile ? 10.8 : 8.5);
+
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: false });
+        renderer.setPixelRatio(isMobile ? Math.min(window.devicePixelRatio, 1.25) : Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+
+        // Lighting: cool cyan rim, indigo fill, crisp white key
+        scene.add(new THREE.AmbientLight(0x94a3b8, 0.35));
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+        keyLight.position.set(5, 8, 6);
+        scene.add(keyLight);
+
+        const cyanRim = new THREE.PointLight(0x38bdf8, 5.2, 24);
+        cyanRim.position.set(-5.5, 2.5, 3);
+        scene.add(cyanRim);
+
+        const indigoFill = new THREE.PointLight(0x6366f1, 4.0, 22);
+        indigoFill.position.set(5.5, -2.2, -2);
+        scene.add(indigoFill);
+
+        rootGroup = new THREE.Group();
+        scene.add(rootGroup);
+
+        // Centerpiece: Crystalline Icosahedron Star Core
+        const starGeo = new THREE.IcosahedronGeometry(1.05, 0);
+        const starMat = new THREE.MeshStandardMaterial({
+          color: 0xe2e8f0,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 0.75,
+          metalness: 0.9,
+          roughness: 0.15,
+          flatShading: true
+        });
+        coreStar = new THREE.Mesh(starGeo, starMat);
+        rootGroup.add(coreStar);
+
+        const wireGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.38, 0));
+        starWire = new THREE.LineSegments(
+          wireGeo,
+          new THREE.LineBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.6 })
+        );
+        rootGroup.add(starWire);
+
+        // Shared obsidian & titanium materials
+        const obsidianMat = new THREE.MeshStandardMaterial({
+          color: 0x11131a,
+          metalness: 0.94,
+          roughness: 0.22
+        });
+        const cyanArcMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 1.2,
+          roughness: 0.2
+        });
+        const indigoArcMat = new THREE.MeshStandardMaterial({
+          color: 0x6366f1,
+          emissive: 0x6366f1,
+          emissiveIntensity: 1.1,
+          roughness: 0.2
+        });
+
+        // 3 Tilted Interlocking Gyroscopic Orbital Rings
+        gyro1 = new THREE.Group();
+        gyro1.add(new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.06, 16, 80), obsidianMat));
+        gyro1.add(new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.024, 12, 48, Math.PI * 0.75), cyanArcMat));
+        gyro1.rotation.set(Math.PI / 3.2, 0.2, 0);
+        rootGroup.add(gyro1);
+
+        gyro2 = new THREE.Group();
+        gyro2.add(new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.055, 16, 90), obsidianMat));
+        gyro2.add(new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.022, 12, 48, Math.PI * 0.9), indigoArcMat));
+        gyro2.rotation.set(-Math.PI / 2.8, -0.35, 0.4);
+        rootGroup.add(gyro2);
+
+        gyro3 = new THREE.Group();
+        gyro3.add(new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.045, 16, 100), obsidianMat));
+        const arc3 = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.02, 12, 40, Math.PI * 0.6), cyanArcMat);
+        arc3.rotation.z = Math.PI;
+        gyro3.add(arc3);
+        gyro3.rotation.set(Math.PI / 2, 0.15, 0);
+        rootGroup.add(gyro3);
+
+        // 3 Distinct Orbiting Platform Satellites (PC .exe, Android .apk, iOS .ipa)
+        const satConfigs = [
+          { radius: 3.55, angle: 0.0, color: 0x38bdf8, geo: new THREE.BoxGeometry(0.32, 0.32, 0.32) },
+          { radius: 3.85, angle: (Math.PI * 2) / 3, color: 0x6366f1, geo: new THREE.OctahedronGeometry(0.26, 0) },
+          { radius: 3.7, angle: (Math.PI * 4) / 3, color: 0xe2e8f0, geo: new THREE.TetrahedronGeometry(0.28, 0) }
+        ];
+
+        satConfigs.forEach((cfg) => {
+          const satGroup = new THREE.Group();
+          const body = new THREE.Mesh(
+            cfg.geo,
+            new THREE.MeshStandardMaterial({
+              color: 0x161922,
+              emissive: cfg.color,
+              emissiveIntensity: 0.45,
+              metalness: 0.85,
+              roughness: 0.2
+            })
+          );
+          const halo = new THREE.Mesh(
+            new THREE.TorusGeometry(0.34, 0.012, 8, 32),
+            new THREE.MeshBasicMaterial({ color: cfg.color })
+          );
+          halo.rotation.x = Math.PI / 2;
+          satGroup.add(body);
+          satGroup.add(halo);
+          satGroup.userData = { baseRadius: cfg.radius, baseAngle: cfg.angle };
+          satellites.push(satGroup);
+          rootGroup.add(satGroup);
+        });
+
+        // Sleek Minimal Radial Grid Floor
+        const gridFloor = new THREE.GridHelper(40, 32, 0x38bdf8, 0x141724);
+        gridFloor.position.y = -4.2;
+        gridFloor.material.transparent = true;
+        gridFloor.material.opacity = 0.24;
+        scene.add(gridFloor);
+
+        // Star / Energy Particles
+        const pCount = isMobile ? 200 : 620;
+        const pGeo = new THREE.BufferGeometry();
+        const pos = new Float32Array(pCount * 3);
+        for (let i = 0; i < pCount * 3; i += 3) {
+          pos[i] = (Math.random() - 0.5) * 34;
+          pos[i + 1] = (Math.random() - 0.5) * 20;
+          pos[i + 2] = (Math.random() - 0.5) * 26 - 3;
+        }
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        particles = new THREE.Points(
+          pGeo,
+          new THREE.PointsMaterial({ color: 0xe2e8f0, size: isMobile ? 0.05 : 0.042, transparent: true, opacity: 0.45 })
+        );
+        scene.add(particles);
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        if (!isMobile && !prefersReducedMotion) {
+          window.addEventListener('mousemove', (e) => {
+            mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.ty = -(e.clientY / window.innerHeight) * 2 + 1;
+          }, { passive: true });
+        }
+        window.addEventListener('resize', onResize);
+        onScroll();
+      }
+
+      function onScroll() {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        targetScrollProgress = docH > 0 ? Math.min(Math.max(window.scrollY / docH, 0), 1) : 0;
+        const bar = document.getElementById('scroll-progress-bar');
+        if (bar) bar.style.width = (targetScrollProgress * 100).toFixed(1) + '%';
+      }
+
+      function onResize() {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (!renderer || !scene || !camera) return;
+
+        const elapsed = clock.getElapsedTime();
+        scrollProgress += (targetScrollProgress - scrollProgress) * (prefersReducedMotion ? 0.15 : 0.035);
+        mouse.x += (mouse.tx - mouse.x) * 0.025;
+        mouse.y += (mouse.ty - mouse.y) * 0.025;
+
+        const rotSpeed = prefersReducedMotion ? 0.0 : 0.28;
+        const spread = 1 + scrollProgress * 0.65;
+
+        rootGroup.rotation.y = elapsed * 0.22 * rotSpeed + scrollProgress * Math.PI * 1.1;
+        rootGroup.rotation.x = Math.sin(elapsed * 0.35 * rotSpeed) * 0.12 + scrollProgress * 0.35;
+        rootGroup.position.y = Math.sin(elapsed * 0.55 * rotSpeed) * 0.14 - scrollProgress * 0.8;
+
+        const coreScale = 1 + Math.sin(elapsed * 1.1 * rotSpeed) * 0.045;
+        coreStar.scale.setScalar(coreScale);
+        starWire.rotation.y = -elapsed * 0.15 * rotSpeed;
+        starWire.rotation.z = elapsed * 0.1 * rotSpeed;
+
+        gyro1.rotation.z = elapsed * 0.18 * rotSpeed + scrollProgress * 1.0;
+        gyro1.scale.setScalar(spread);
+
+        gyro2.rotation.y = -elapsed * 0.24 * rotSpeed - scrollProgress * 1.4;
+        gyro2.scale.setScalar(1 + scrollProgress * 0.45);
+
+        gyro3.rotation.z = elapsed * 0.1 * rotSpeed + scrollProgress * 1.2;
+        gyro3.position.y = -scrollProgress * 0.7;
+
+        satellites.forEach((sat, idx) => {
+          const r = sat.userData.baseRadius * (1 + scrollProgress * 0.55);
+          const a = sat.userData.baseAngle + elapsed * (0.35 + idx * 0.06) * rotSpeed + scrollProgress * 1.6;
+          sat.position.set(
+            Math.cos(a) * r,
+            Math.sin(a * 1.1) * 0.65 + (idx - 1) * scrollProgress * 0.9,
+            Math.sin(a) * r * 0.7
+          );
+          sat.rotation.x = elapsed * 0.45 * rotSpeed;
+          sat.rotation.y = elapsed * 0.38 * rotSpeed;
+        });
+
+        const baseZ = isMobile ? 10.5 : 8.2;
+        const targetCamX = Math.sin(scrollProgress * Math.PI * 1.15) * (isMobile ? 1.2 : 2.8) + mouse.x * 0.55;
+        const targetCamY = 0.6 + scrollProgress * 1.4 + mouse.y * 0.35;
+        const targetCamZ = baseZ - scrollProgress * 2.2;
+
+        camera.position.x += (targetCamX - camera.position.x) * 0.03;
+        camera.position.y += (targetCamY - camera.position.y) * 0.03;
+        camera.position.z += (targetCamZ - camera.position.z) * 0.03;
+        camera.lookAt(0, -scrollProgress * 0.6, 0);
+
+        if (particles && !prefersReducedMotion) {
+          particles.rotation.y = elapsed * 0.006 + scrollProgress * 0.18;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      /* ----------------------------------------------------------------------
+       * 12. ЗАПУСК ПРИЛОЖЕНИЯ
+       * ---------------------------------------------------------------------- */
+      window.addEventListener('load', () => {
+        runArchitecturalPreloader();
+        initThreeScene();
+        animate();
+        renderPublicCatalog();
+      });
+    })();
+  </script>
+</body>
+</html>
